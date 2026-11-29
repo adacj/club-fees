@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>羽球社分帳小助手</title>
+<style>
+  :root{
+    --bg:#f5f7fb;
+    --card:#ffffff;
+    --ink:#1f2937;
+    --muted:#6b7280;
+    --line:#e6eaf1;
+    --accent:#2563eb;
+    --accent-dark:#1d4ed8;
+    --accent-soft:#eef4ff;
+    --new:#b45309;
+    --new-soft:#fff7ed;
+    --danger:#dc2626;
+    --danger-soft:#fef2f2;
+    --shadow:0 12px 30px rgba(15,23,42,.07);
+    --radius:16px;
+  }
+
+  *{box-sizing:border-box}
+
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI","Microsoft JhengHei","Noto Sans TC",sans-serif;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  .wrap{max-width:1160px;margin:0 auto;padding:32px 20px 48px}
+
+  header{text-align:center;margin-bottom:28px}
+  header .badge{
+    display:inline-flex;align-items:center;gap:8px;
+    background:var(--accent-soft);color:var(--accent-dark);
+    padding:6px 14px;border-radius:999px;font-size:13px;font-weight:700;letter-spacing:.02em;
+  }
+  header h1{margin:14px 0 6px;font-size:clamp(26px,4vw,38px);letter-spacing:-.02em}
+  header p{margin:0;color:var(--muted);font-size:15px}
+
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:20px;align-items:start}
+  .col{display:flex;flex-direction:column;gap:20px;min-width:0}
+
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    padding:22px;
+  }
+
+  .card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
+  .card-head h2{margin:0;font-size:18px;display:flex;align-items:center;gap:9px}
+  .card-head h2 .num{
+    display:inline-grid;place-items:center;width:26px;height:26px;
+    background:var(--accent);color:#fff;border-radius:8px;font-size:13px;
+  }
+  .card-head p{margin:4px 0 0;color:var(--muted);font-size:13px}
+  .pill{
+    flex:none;background:#f3f5f9;color:var(--muted);
+    border-radius:999px;padding:4px 11px;font-size:12px;font-weight:600;
+  }
+
+  .add-row{display:flex;gap:8px}
+  input[type="text"],input[type="number"]{
+    width:100%;min-width:0;
+    border:1px solid var(--line);border-radius:10px;
+    padding:10px 12px;font:inherit;font-size:14px;color:var(--ink);background:#fff;
+    transition:border-color .15s,box-shadow .15s;
+  }
+  input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+  input::placeholder{color:#a5adba}
+
+  .btn{
+    border:1px solid transparent;border-radius:10px;
+    padding:10px 16px;font:inherit;font-size:14px;font-weight:600;
+    cursor:pointer;transition:background .15s,transform .05s,border-color .15s;
+    white-space:nowrap;
+  }
+  .btn:active{transform:translateY(1px)}
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-primary:hover{background:var(--accent-dark)}
+  .btn-ghost{background:#fff;border-color:var(--line);color:var(--muted)}
+  .btn-ghost:hover{background:#f8fafc;border-color:#cbd5e1;color:var(--ink)}
+  .btn-block{width:100%}
+  .btn-lg{padding:13px 18px;font-size:15px}
+
+  .hint-error{margin:10px 0 0;color:var(--danger);font-size:13px;background:var(--danger-soft);border-radius:8px;padding:8px 11px}
+  .tip{margin:14px 0 0;font-size:12px;color:var(--muted);background:#f8fafc;border-radius:8px;padding:9px 11px}
+
+  .member-list{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+  .member-row{
+    display:flex;align-items:center;gap:10px;
+    padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;
+  }
+  .member-row .name{flex:1;min-width:0;font-size:14px;font-weight:600;overflow-wrap:anywhere}
+  .new-toggle{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);cursor:pointer;user-select:none}
+  .new-toggle input{accent-color:var(--new);width:15px;height:15px;cursor:pointer;margin:0}
+  .tag{
+    font-size:11px;font-weight:700;color:var(--new);background:var(--new-soft);
+    border-radius:999px;padding:2px 8px;
+  }
+  .icon-btn{
+    border:0;background:transparent;color:#9aa3b2;cursor:pointer;
+    font-size:17px;line-height:1;padding:3px 5px;border-radius:6px;
+  }
+  .icon-btn:hover{background:var(--danger-soft);color:var(--danger)}
+  .empty-list{margin:14px 0 0;color:var(--muted);font-size:13px;text-align:center;padding:18px;border:1px dashed var(--line);border-radius:10px}
+
+  .fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .field label{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+  .field .unit{color:var(--muted);font-weight:400;font-size:12px}
+  .calc-area{margin-top:18px}
+
+  .sub-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:18px 0 9px}
+  .sub-head strong{font-size:13px}
+  .sub-head .actions{display:flex;gap:6px}
+  .mini-btn{
+    border:1px solid var(--line);background:#fff;color:var(--muted);
+    border-radius:7px;padding:3px 9px;font:inherit;font-size:12px;cursor:pointer;
+  }
+  .mini-btn:hover{background:#f8fafc;color:var(--ink)}
+
+  .chips{display:flex;flex-wrap:wrap;gap:8px;min-height:42px}
+  .chip{
+    display:inline-flex;align-items:center;gap:6px;
+    border:1px solid var(--line);border-radius:999px;
+    padding:7px 13px;font-size:13px;color:var(--muted);
+    background:#fff;cursor:pointer;user-select:none;transition:all .15s;
+  }
+  .chip input{position:absolute;opacity:0;width:0;height:0}
+  .chip .dot{width:8px;height:8px;border-radius:50%;background:#cbd5e1}
+  .chip em{font-style:normal;font-size:11px;color:var(--new);font-weight:700}
+  .chip.on{background:var(--accent-soft);border-color:#bfdbfe;color:var(--accent-dark);font-weight:600}
+  .chip.on .dot{background:var(--accent)}
+  .chip.on em{color:var(--new)}
+  .chip:focus-within{box-shadow:0 0 0 3px rgba(37,99,235,.14)}
+
+  .result-card{position:sticky;top:20px}
+  .summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-bottom:16px}
+  .stat{background:#f8fafc;border:1px solid var(--line);border-radius:11px;padding:10px 11px}
+  .stat span{display:block;font-size:11px;color:var(--muted);margin-bottom:2px}
+  .stat b{font-size:16px;letter-spacing:-.01em;overflow-wrap:anywhere}
+  .stat.hl{background:var(--accent-soft);border-color:#bfdbfe}
+  .stat.hl b{color:var(--accent-dark)}
+
+  .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+  table{width:100%;border-collapse:collapse;font-size:14px;min-width:420px}
+  th,td{padding:11px 12px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+  th:first-child,td:first-child{text-align:left}
+  th{background:#f8fafc;color:var(--muted);font-size:12px;font-weight:600}
+  tbody tr:last-child td{border-bottom:0}
+  tbody tr:hover{background:#fbfcfe}
+  td.total{font-weight:700;color:var(--accent-dark)}
+  .who{font-weight:600}
+  .who small{display:block;font-weight:400;font-size:11px;color:var(--new)}
+
+  .foot-note{margin-top:12px;font-size:12px;color:var(--muted);background:#f8fafc;border-radius:9px;padding:9px 11px}
+  .result-actions{display:flex;gap:9px;margin-top:16px}
+  .result-actions .btn{flex:1}
+
+  .empty{
+    text-align:center;padding:52px 16px;color:var(--muted);
+    border:1px dashed var(--line);border-radius:12px;background:#fcfdff;
+  }
+  .empty-icon{font-size:38px;line-height:1;margin-bottom:12px}
+  .empty p{margin:0;font-size:14px}
+
+  footer{text-align:center;color:#9aa3b2;font-size:12px;margin-top:28px}
+  [hidden]{display:none!important}
+
+  @media (max-width:900px){
+    .grid{grid-template-columns:1fr}
+    .result-card{position:static}
+  }
+  @media (max-width:560px){
+    .wrap{padding:22px 14px 36px}
+    .card{padding:17px}
+    .fields{grid-template-columns:1fr}
+    .summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .card-head h2{font-size:16px}
+  }
+  @media print{
+    body{background:#fff}
+    .wrap{max-width:none;padding:0}
+    .no-print{display:none!important}
+    .grid{display:block}
+    .card{box-shadow:none;border-color:#ccc;break-inside:avoid}
+    .result-card{position:static}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="badge">🏸 羽球社分帳</span>
+    <h1>這週每個人要付多少？</h1>
+    <p>只填總數、勾一下出席，場地費和球費自動算好。</p>
+  </header>
+
+  <main class="grid">
+    <div class="col">
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2><span class="num">1</span>社員名單</h2>
+            <p>新增一次就好，之後每週只要勾出席。</p>
+          </div>
+          <span class="pill" id="memberCount">0 人</span>
+        </div>
+
+        <div class="add-row no-print">
+          <input id="newName" type="text" placeholder="輸入名字，例如：小明" maxlength="24" autocomplete="off">
+          <button id="addBtn" type="button" class="btn btn-primary">新增</button>
+        </div>
+        <div id="memberHint" class="hint-error" hidden></div>
+
+        <ul id="memberList" class="member-list"></ul>
+        <p class="tip">勾「新人」＝場地費半價，少收的錢由其他出席的社員平均分擔；球費不分新人優惠。</p>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2><span class="num">2</span>這週的總數</h2>
+            <p>場地費、用了幾顆球、每顆多少錢。</p>
+          </div>
+        </div>
+
+        <div class="fields">
+          <div class="field">
+            <label for="venue">場地費總額 <span class="unit">元</span></label>
+            <input id="venue" type="number" min="0" step="1" inputmode="decimal" placeholder="例如 1200">
+          </div>
+          <div class="field">
+            <label for="balls">使用球數 <span class="unit">顆</span></label>
+            <input id="balls" type="number" min="0" step="1" inputmode="decimal" placeholder="例如 20">
+          </div>
+          <div class="field">
+            <label for="price">每顆單價 <span class="unit">元</span></label>
+            <input id="price" type="number" min="0" step="1" inputmode="decimal" placeholder="例如 45">
+          </div>
+        </div>
+
+        <div class="sub-head">
+          <strong>出席者 <span id="attendCount" style="color:var(--muted);font-weight:400"></span></strong>
+          <div class="actions no-print">
+            <button id="selectAll" type="button" class="mini-btn">全選</button>
+            <button id="clearAll" type="button" class="mini-btn">清除</button>
+          </div>
+        </div>
+        <div id="attendance" class="chips"></div>
+
+        <div class="calc-area no-print">
+          <div id="calcError" class="hint-error" hidden></div>
+          <button id="calcBtn" type="button" class="btn btn-primary btn-block btn-lg">計算這週</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="card result-card">
+        <div class="card-head">
+          <div>
+            <h2><span class="num">3</span>每個人要付多少</h2>
+            <p>金額四捨五入到整數。</p>
+          </div>
+        </div>
+
+        <div id="resultEmpty" class="empty">
+          <div class="empty-icon">🏸</div>
+          <p>先新增社員、填好上面的總額並勾出席，<br>按「計算這週」就會出現結果。</p>
+        </div>
+
+        <div id="resultView" hidden>
+          <div class="summary" id="summary"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>社員</th><th>場地費</th><th>球費</th><th>應付</th></tr>
+              </thead>
+              <tbody id="resultBody"></tbody>
+            </table>
+          </div>
+          <div class="foot-note" id="footNote"></div>
+          <div class="result-actions no-print">
+            <button id="copyBtn" type="button" class="btn btn-ghost">複製結果</button>
+            <button id="printBtn" type="button" class="btn btn-ghost">列印</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer>資料只存在這台電腦的瀏覽器裡 · 不需要網路 · 重新打開仍在（若瀏覽器禁用本機儲存，則僅當次有效）</footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var KEY = 'badminton-split-v1';
+  var $ = function (id) { return document.getElementById(id); };
+
+  var state = {
+    members: [],
+    inputs: { venue: '', balls: '', price: '' },
+    attendance: new Set()
+  };
+  var lastResult = null;
+
+  function uid() {
+    return 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function num(v) {
+    var n = Number(v);
+    return isFinite(n) ? n : NaN;
+  }
+
+  function money(v) {
+    return Number.isInteger(v) ? String(v) : (Math.round(v * 10) / 10).toFixed(1);
+  }
+
+  function comma(v) {
+    return new Intl.NumberFormat('zh-TW', { maximumFractionDigits: 1 }).format(v);
+  }
+
+  /* ---------- 儲存 ---------- */
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({
+        members: state.members,
+        inputs: state.inputs,
+        attendance: Array.from(state.attendance)
+      }));
+    } catch (e) { /* 瀏覽器停用儲存時，當次使用仍正常 */ }
+  }
+
+  function initState() {
+    var stored = load() || {};
+    state.members = Array.isArray(stored.members)
+      ? stored.members.filter(function (m) { return m && typeof m.name === 'string' && m.name.trim(); })
+          .map(function (m) { return { id: m.id || uid(), name: String(m.name).trim(), isNew: !!m.isNew }; })
+      : [];
+
+    var ids = new Set(state.members.map(function (m) { return m.id; }));
+    var inp = stored.inputs || {};
+    state.inputs = {
+      venue: inp.venue != null ? String(inp.venue) : '',
+      balls: inp.balls != null ? String(inp.balls) : '',
+      price: inp.price != null ? String(inp.price) : ''
+    };
+    state.attendance = new Set(
+      Array.isArray(stored.attendance)
+        ? stored.attendance.filter(function (id) { return ids.has(id); })
+        : []
+    );
+
+    $('venue').value = state.inputs.venue;
+    $('balls').value = state.inputs.balls;
+    $('price').value = state.inputs.price;
+  }
+
+  /* ---------- 畫面更新 ---------- */
+  function invalidateResult() {
+    lastResult = null;
+    $('resultView').hidden = true;
+    $('resultEmpty').hidden = false;
+  }
+
+  function showMemberHint(msg) {
+    $('memberHint').textContent = msg;
+    $('memberHint').hidden = false;
+  }
+
+  function clearMemberHint() { $('memberHint').hidden = true; }
+
+  function showCalcError(msg) {
+    $('calcError').textContent = msg;
+    $('calcError').hidden = false;
+  }
+
+  function clearCalcError() { $('calcError').hidden = true; }
+
+  function renderMembers() {
+    var list = $('memberList');
+    $('memberCount').textContent = state.members.length + ' 人';
+
+    if (!state.members.length) {
+      list.innerHTML = '<li class="empty-list">還沒有社員，先在上面新增幾位吧。</li>';
+      return;
+    }
+
+    list.innerHTML = state.members.map(function (m) {
+      return '<li class="member-row" data-id="' + esc(m.id) + '">' +
+        '<label class="new-toggle" title="新人場地費半價">' +
+          '<input type="checkbox" class="newChk"' + (m.isNew ? ' checked' : '') + '>新人' +
+        '</label>' +
+        '<span class="name">' + esc(m.name) + '</span>' +
+        (m.isNew ? '<span class="tag">半價</span>' : '') +
+        '<button type="button" class="icon-btn del" title="移除 ' + esc(m.name) + '">✕</button>' +
+      '</li>';
+    }).join('');
+  }
+
+  function renderAttendance() {
+    var box = $('attendance');
+    $('attendCount').textContent = state.attendance.size
+      ? '（已勾 ' + state.attendance.size + ' 人）' : '';
+
+    if (!state.members.length) {
+      box.innerHTML = '<span style="font-size:13px;color:var(--muted)">先新增社員後才能勾選。</span>';
+      return;
+    }
+
+    box.innerHTML = state.members.map(function (m) {
+      var on = state.attendance.has(m.id);
+      return '<label class="chip' + (on ? ' on' : '') + '" data-id="' + esc(m.id) + '">' +
+        '<input type="checkbox" data-attend="' + esc(m.id) + '"' + (on ? ' checked' : '') + '>' +
+        '<span class="dot"></span>' + esc(m.name) +
+        (m.isNew ? '<em>新人</em>' : '') +
+      '</label>';
+    }).join('');
+  }
+
+  /* ---------- 社員操作 ---------- */
+  function addMember() {
+    var input = $('newName');
+    var name = input.value.trim();
+    if (!name) { showMemberHint('請輸入名字。'); input.focus(); return; }
+    var dup = state.members.some(function (m) { return m.name.toLowerCase() === name.toLowerCase(); });
+    if (dup) { showMemberHint('這個名字已經在名單裡了。'); input.focus(); return; }
+
+    state.members.push({ id: uid(), name: name, isNew: false });
+    input.value = '';
+    clearMemberHint();
+    invalidateResult();
+    save();
+    renderMembers();
+    renderAttendance();
+    input.focus();
+  }
+
+  $('addBtn').addEventListener('click', addMember);
+  $('newName').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); addMember(); }
+  });
+  $('newName').addEventListener('input', clearMemberHint);
+
+  $('memberList').addEventListener('change', function (e) {
+    if (!e.target.classList.contains('newChk')) return;
+    var row = e.target.closest('.member-row');
+    var m = state.members.find(function (x) { return x.id === row.getAttribute('data-id'); });
+    if (!m) return;
+    m.isNew = e.target.checked;
+    invalidateResult();
+    save();
+    renderMembers();
+    renderAttendance();
+  });
+
+  $('memberList').addEventListener('click', function (e) {
+    var btn = e.target.closest('.del');
+    if (!btn) return;
+    var row = btn.closest('.member-row');
+    var m = state.members.find(function (x) { return x.id === row.getAttribute('data-id'); });
+    if (!m) return;
+    if (!window.confirm('確定從名單移除「' + m.name + '」？')) return;
+    state.members = state.members.filter(function (x) { return x.id !== m.id; });
+    state.attendance.delete(m.id);
+    invalidateResult();
+    save();
+    renderMembers();
+    renderAttendance();
+  });
+
+  /* ---------- 出席操作 ---------- */
+  $('attendance').addEventListener('change', function (e) {
+    var id = e.target.getAttribute('data-attend');
+    if (!id) return;
+    if (e.target.checked) state.attendance.add(id);
+    else state.attendance.delete(id);
+    e.target.closest('.chip').classList.toggle('on', e.target.checked);
+    $('attendCount').textContent = '（已勾 ' + state.attendance.size + ' 人）';
+    invalidateResult();
+    save();
+  });
+
+  $('selectAll').addEventListener('click', function () {
+    state.members.forEach(function (m) { state.attendance.add(m.id); });
+    invalidateResult(); save(); renderAttendance();
+  });
+
+  $('clearAll').addEventListener('click', function () {
+    state.attendance.clear();
+    invalidateResult(); save(); renderAttendance();
+  });
+
+  ['venue', 'balls', 'price'].forEach(function (key) {
+    $(key).addEventListener('input', function () {
+      state.inputs[key] = this.value;
+      invalidateResult();
+      clearCalcError();
+      save();
+    });
+  });
+
+  /* ---------- 計算 ---------- */
+  function calculate() {
+    clearCalcError();
+
+    var venue = num($('venue').value);
+    var balls = num($('balls').value);
+    var price = num($('price').value);
+
+    if ($('venue').value.trim() === '' || isNaN(venue)) return showCalcError('請輸入這週的場地費總額。');
+    if ($('balls').value.trim() === '' || isNaN(balls)) return showCalcError('請輸入這週用了幾顆球（沒買請填 0）。');
+    if ($('price').value.trim() === '' || isNaN(price)) return showCalcError('請輸入每顆球的單價（沒買請填 0）。');
+    if (venue < 0 || balls < 0 || price < 0) return showCalcError('金額和數量不能是負數。');
+
+    var attendees = state.members.filter(function (m) { return state.attendance.has(m.id); });
+    if (!attendees.length) return showCalcError('請至少勾選一位出席者。');
+
+    var newcomers = attendees.filter(function (m) { return m.isNew; });
+    var regulars = attendees.filter(function (m) { return !m.isNew; });
+
+    // 新人場地費半價，差額由其他出席者吸收
+    var weight = regulars.length + newcomers.length / 2;
+    var venueRegular = venue / weight;
+    var venueNew = venueRegular / 2;
+
+    var ballTotal = balls * price;
+    var ballEach = ballTotal / attendees.length;
+
+    var rows = attendees.map(function (m) {
+      var v = m.isNew ? venueNew : venueRegular;
+      return {
+        name: m.name,
+        isNew: m.isNew,
+        venue: v,
+        ball: ballEach,
+        total: Math.round(v + ballEach)
+      };
+    });
+
+    var collected = rows.reduce(function (s, r) { return s + r.total; }, 0);
+    var expected = venue + ballTotal;
+
+    lastResult = {
+      venue: venue, balls: balls, price: price,
+      count: attendees.length, newCount: newcomers.length,
+      ballTotal: ballTotal, rows: rows,
+      collected: collected, expected: expected
+    };
+
+    renderResult(lastResult);
+  }
+
+  function renderResult(r) {
+    $('summary').innerHTML =
+      '<div class="stat"><span>出席</span><b>' + r.count + ' 人</b></div>' +
+      '<div class="stat"><span>新人</span><b>' + r.newCount + ' 位</b></div>' +
+      '<div class="stat"><span>場地費</span><b>$' + comma(r.venue) + '</b></div>' +
+      '<div class="stat hl"><span>球費</span><b>$' + comma(r.ballTotal) + '</b></div>';
+
+    $('resultBody').innerHTML = r.rows.map(function (row) {
+      return '<tr>' +
+        '<td class="who">' + esc(row.name) +
+          (row.isNew ? '<small>新人・場地費半價</small>' : '') + '</td>' +
+        '<td>$' + comma(row.venue) + '</td>' +
+        '<td>$' + comma(row.ball) + '</td>' +
+        '<td class="total">$' + comma(row.total) + '</td>' +
+      '</tr>';
+    }).join('');
+
+    var diff = r.collected - r.expected;
+    var diffText = Math.abs(diff) < 0.005
+      ? '金額剛好，沒有零頭誤差。'
+      : (diff > 0 ? '四捨五入後多收 $' + comma(diff) + '。' : '四捨五入後少收 $' + comma(-diff) + '。');
+
+    $('footNote').textContent =
+      '球費：' + r.balls + ' 顆 × $' + money(r.price) + ' = $' + comma(r.ballTotal) +
+      '，由出席者平均分。實收 $' + comma(r.collected) + ' / 原價 $' + comma(r.expected) + '。' + diffText;
+
+    $('resultEmpty').hidden = true;
+    $('resultView').hidden = false;
+    $('copyBtn').textContent = '複製結果';
+  }
+
+  $('calcBtn').addEventListener('click', calculate);
+
+  /* ---------- 複製 / 列印 ---------- */
+  function buildCopyText(r) {
+    var lines = [
+      '羽球社分帳 · 這週',
+      '出席 ' + r.count + ' 人（新人 ' + r.newCount + ' 位）',
+      '場地費 $' + comma(r.venue) + '；球費 ' + r.balls + ' 顆 × $' + money(r.price) + ' = $' + comma(r.ballTotal),
+      '--------------------------------'
+    ];
+    r.rows.forEach(function (row) {
+      lines.push(row.name + (row.isNew ? '（新人）' : '') + '  $' + row.total);
+    });
+    lines.push('--------------------------------');
+    lines.push('合計 $' + r.collected + '（金額四捨五入到整數）');
+    return lines.join('\n');
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text).catch(function () { return fallbackCopy(text); });
+    }
+    return Promise.resolve(fallbackCopy(text));
+  }
+
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.top = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    ta.remove();
+    return ok;
+  }
+
+  $('copyBtn').addEventListener('click', function () {
+    if (!lastResult) return;
+    var btn = this;
+    copyText(buildCopyText(lastResult)).then(function (ok) {
+      btn.textContent = ok ? '已複製！' : '複製失敗，請手動選取';
+      window.setTimeout(function () { btn.textContent = '複製結果'; }, 1800);
+    });
+  });
+
+  $('printBtn').addEventListener('click', function () { window.print(); });
+
+  initState();
+  renderMembers();
+  renderAttendance();
+})();
+</script>
+</body>
+</html>
